@@ -1,6 +1,7 @@
 #pragma once
 #include "DSP/Engine.h"
 #include "Parameters/ParameterState.h"
+#include "Presets/PresetManager.h"
 #include <array>
 #include <memory>
 
@@ -41,11 +42,13 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     ParameterState& getState() noexcept { return state; }
+    PresetManager& getPresets() noexcept { return presets; }
 
 private:
     void updateTransport() noexcept;
 
     ParameterState state;
+    PresetManager presets { state };
     std::unique_ptr<dsp::Engine> engine;
     dsp::EngineParams params;
     dsp::HostTransport transport;

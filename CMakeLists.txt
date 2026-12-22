@@ -5,7 +5,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest supported macOS")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Universal binary: Apple Silicon and Intel")
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")   # no redistributable needed on Windows
 
-project(NOISE80 VERSION 0.4.1 LANGUAGES C CXX)
+project(NOISE80 VERSION 0.5.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()
@@ -23,7 +23,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
 
-# ---- DSP core and parameter list: plain C++17, no JUCE ----
+# ---- DSP core, parameter list, factory bank and Random: plain C++17, no JUCE ----
 add_library(noise80_dsp STATIC
   Source/DSP/NoiseGenerator.cpp
   Source/DSP/NoiseColor.cpp
@@ -42,7 +42,9 @@ add_library(noise80_dsp STATIC
   Source/DSP/VoiceManager.cpp
   Source/DSP/Effects.cpp
   Source/DSP/Engine.cpp
-  Source/Parameters/ParameterDefinitions.cpp)
+  Source/Parameters/ParameterDefinitions.cpp
+  Source/Presets/FactoryPresets.cpp
+  Source/Presets/Randomizer.cpp)
 target_include_directories(noise80_dsp PUBLIC Source/DSP Source)
 if(MSVC)
   target_compile_options(noise80_dsp PRIVATE /W4)
@@ -92,7 +94,11 @@ if(NOISE80_BUILD_PLUGIN)
     JUCE_STRICT_REFCOUNTEDPOINTER=1)
   set(NOISE80_PLUGIN_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginProcessor.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/Source/Parameters/ParameterState.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginEditor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/Parameters/ParameterState.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/Presets/PresetSerializer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/Presets/UserPresetManager.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/Presets/PresetManager.cpp)
 
   target_sources(NOISE80 PRIVATE ${NOISE80_PLUGIN_SOURCES})
   target_compile_definitions(NOISE80 PUBLIC ${NOISE80_JUCE_DEFINITIONS})

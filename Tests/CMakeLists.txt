@@ -3,6 +3,8 @@ foreach(program IN ITEMS
     "noise80_dsp_tests|DspTests.cpp"
     "noise80_engine_tests|EngineTests.cpp"
     "noise80_effects_tests|EffectsTests.cpp"
+    "noise80_preset_tests|PresetTests.cpp"
+    "noise80_preset_demo|RenderPresets.cpp"
     "noise80_demo|RenderDemo.cpp"
     "noise80_engine_demo|RenderEngineDemo.cpp")
   string(REPLACE "|" ";" parts "${program}")
@@ -20,6 +22,9 @@ foreach(group voices layers expression ring realtime)
 endforeach()
 foreach(group units chain parameters)
   add_test(NAME effects_${group} COMMAND noise80_effects_tests ${group} "${CMAKE_CURRENT_SOURCE_DIR}/parameter_ids.txt")
+endforeach()
+foreach(group bank random sound)
+  add_test(NAME presets_${group} COMMAND noise80_preset_tests ${group})
 endforeach()
 
 # ---- Plugin ----

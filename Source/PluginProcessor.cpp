@@ -90,12 +90,17 @@ juce::AudioProcessorEditor* PluginProcessor::createEditor() { return new PluginE
 
 void PluginProcessor::getStateInformation (juce::MemoryBlock& data)
 {
-    if (const auto xml = state.toXml()) copyXmlToBinary (*xml, data);
+    if (const auto xml = state.toXml())
+    {
+        presets.addToXml (*xml);
+        copyXmlToBinary (*xml, data);
+    }
 }
 
 void PluginProcessor::setStateInformation (const void* data, int size)
 {
-    if (const auto xml = getXmlFromBinary (data, size)) state.fromXml (*xml);
+    if (const auto xml = getXmlFromBinary (data, size))
+        if (state.fromXml (*xml)) presets.readFromXml (*xml);
 }
 } // namespace noise80
 

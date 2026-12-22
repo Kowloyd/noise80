@@ -122,6 +122,85 @@ int main()
         within ("  everything else returns to default", p->getState().getParameter (0).getValue(), 1, 1);
     }
 
+    {   // Presets, in a temporary folder
+        using noise80::PresetManager;
+        const auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("noise80_test", "");
+        auto p = make();
+        PresetManager m (p->getState(), folder);
+        within ("factory presets listed", (double) m.list (PresetManager::Bank::factory).size(), 100, 1000);
+        within ("search by name and category", (double) m.list (PresetManager::Bank::factory, {}, "metallic BELL").size(), 1, 20);
+        within ("category filter", (double) m.list (PresetManager::Bank::factory, "Drones").size(), 10, 100);
+        m.step (1);
+        within ("next from Init loads the first preset", m.getCurrentEntry().index, 0, 0);
+        m.step (-1);
+        within ("previous wraps to the last one", m.getCurrentEntry().index, (double) noise80::factoryPresets().size() - 1, (double) noise80::factoryPresets().size() - 1);
+
+        int wrong = 0, dirty = 0;
+        for (const auto& e : m.list (PresetManager::Bank::factory))
+        {
+            m.load (e);
+            dirty += m.isModified();
+            const auto& want = m.get (e)->values;
+            for (size_t i = 0; i < want.size(); ++i)
+            {
+                auto& q = p->getState().getParameter ((int) i);
+                if (noise80::isPresetParameter ((int) i)) wrong += std::abs (q.convertFrom0to1 (q.getValue()) - want[i]) > 1.0e-4f + 1.0e-4f * std::abs (want[i]);
+            }
+        }
+        within ("loading every preset: wrong values", wrong, 0, 0);
+        within ("loading every preset: marked as changed", dirty, 0, 0);
+
+        auto& tune = p->getState().getParameter (noise80::findParameter ("tune"));
+        tune.setValueNotifyingHost (0.9f);
+        m.load ({ PresetManager::Bank::factory, 3 });
+        within ("presets leave the master tuning alone", tune.getValue(), 0.899, 0.901);
+        auto& reso = p->getState().getParameter (noise80::findParameter ("u_reso"));
+        reso.setValueNotifyingHost (0.123f);
+        within ("an edit marks the sound as changed", m.isModified() ? 1 : 0, 1, 1);
+
+        within ("save", m.saveAs ("My / Sound?", "Mine", false).wasOk() ? 1 : 0, 1, 1);
+        within ("same name is refused", m.saveAs ("my / sound?", "Mine", false).wasOk() ? 1 : 0, 0, 0);
+        within ("empty name is refused", m.saveAs ("  ", "", false).wasOk() ? 1 : 0, 0, 0);
+        m.load ({ PresetManager::Bank::factory, 0 });
+        PresetManager again (p->getState(), folder);
+        within ("found again after a restart", again.getUser().find ("My / Sound?"), 0, 0);
+        again.load ({ PresetManager::Bank::user, 0 });
+        within ("saved value comes back", reso.getValue(), 0.1229, 0.1231);
+        within ("rename", again.renameUser (0, "Better Name").wasOk() && again.getCurrentName() == "Better Name" ? 1 : 0, 1, 1);
+        within ("one file after renaming", folder.getNumberOfChildFiles (juce::File::findFiles), 1, 1);
+        within ("change category", again.setUserCategory (0, "Pads").wasOk() && again.categories (PresetManager::Bank::user)[0] == "Pads" ? 1 : 0, 1, 1);
+
+        const auto outside = folder.getSiblingFile (folder.getFileName() + "_export");
+        within ("export a preset", again.exportCurrent (outside.getChildFile ("one.n80preset")).wasOk() ? 1 : 0, 1, 1);
+        within ("export the bank", again.getUser().exportBank (outside.getChildFile ("all.n80bank")).wasOk() ? 1 : 0, 1, 1);
+        int added = 0;
+        within ("import a preset with a name that exists", again.importFile (outside.getChildFile ("one.n80preset"), added).wasOk() ? added : -1, 1, 1);
+        within ("  it gets a number", again.getUser().find ("Better Name 2"), 0, 1);
+        within ("import a bank", again.importFile (outside.getChildFile ("all.n80bank"), added).wasOk() ? added : -1, 1, 1);
+        outside.getChildFile ("bad.n80preset").replaceWithText ("{ \"format\": \"something else\" }");
+        within ("a foreign file is refused", again.importFile (outside.getChildFile ("bad.n80preset"), added).failed() && added == 0 ? 1 : 0, 1, 1);
+        outside.getChildFile ("new.n80preset").replaceWithText ("{ \"format\": \"NOISE-80 preset\", \"version\": 999, \"name\": \"x\", \"parameters\": {} }");
+        within ("a file from a newer version is refused", again.importFile (outside.getChildFile ("new.n80preset"), added).failed() ? 1 : 0, 1, 1);
+
+        // Lock and names travel with the project
+        p->getPresets().load ({ PresetManager::Bank::factory, 42 });
+        p->getPresets().setLocked (noise80::findParameter ("l_lp_cut"), true);
+        p->getPresets().randomOptions.amount = 0.35f;
+        juce::MemoryBlock project;
+        p->getStateInformation (project);
+        auto q = make();
+        q->setStateInformation (project.getData(), (int) project.getSize());
+        within ("project remembers the preset", q->getPresets().getCurrentEntry().index, 42, 42);
+        within ("project remembers locks and Random amount", q->getPresets().isLocked (noise80::findParameter ("l_lp_cut")) && std::abs (q->getPresets().randomOptions.amount - 0.35f) < 1.0e-4f ? 1 : 0, 1, 1);
+        within ("reopened preset is not marked as changed", q->getPresets().isModified() ? 1 : 0, 0, 0);
+        const float before = q->getState().getParameter (noise80::findParameter ("l_lp_cut")).getValue();
+        q->getPresets().randomiseNow();
+        within ("Random keeps the locked control", std::abs (q->getState().getParameter (noise80::findParameter ("l_lp_cut")).getValue() - before), 0, 1.0e-6);
+        within ("Random gives the sound its own name", q->getPresets().getCurrentName().startsWith ("Random ") ? 1 : 0, 1, 1);
+        folder.deleteRecursively();                 // both were created by this test
+        outside.deleteRecursively();
+    }
+
     {   // Automation while playing, more MIDI than one internal batch, odd messages
         auto p = make();
         p->prepareToPlay (48000, 512);

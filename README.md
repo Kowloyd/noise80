@@ -1,8 +1,8 @@
 # NOISE-80
 
-Polifoni sintisajzer sa dva sloja u kojem je jedini izvor zvuka šum. Verzija 0.4.1.
+Polifoni sintisajzer sa dva sloja u kojem je jedini izvor zvuka šum. Verzija 0.5.0.
 
-**Stanje:** završena je Faza 4 (efekti i plugin). Svi testovi prolaze na Linuxu, uključujući učitavanje gotovog VST3 fajla. macOS i Windows verzije još nisu kompajlirane. Pravi GUI i preseti dolaze kasnije. Do tada plugin prikazuje listu svih parametara.
+**Stanje:** kod Faze 5 (preseti, Random i Lock) je napisan, ali nije kompajliran ni testiran. Nalazi se u grani `faza-5`. Zadnja provjerena verzija je 0.4.1 u grani `main`. Pravi GUI dolazi u Fazi 6.
 
 ## Build preko GitHuba
 
@@ -26,6 +26,7 @@ ctest --test-dir build -C Release --output-on-failure
 | --- | --- |
 | `Source/DSP` | Zvuk: šum, tonalna banka, filteri, glasovi, efekti, `Engine`. Bez JUCE-a |
 | `Source/Parameters` | `ParameterDefinitions` je jedina lista svih 248 parametara. `ParameterState` je povezuje sa DAW-om |
+| `Source/Presets` | `FactoryBank.inc` je fabrička banka u čitljivom obliku. Tu su i korisnički preseti, Random i Lock |
 | `Source` | `PluginProcessor` i privremeni `PluginEditor` |
 | `Tests` | DSP, motor, efekti, procesor i učitavanje gotovog VST3 |
 
@@ -37,6 +38,13 @@ ctest --test-dir build -C Release --output-on-failure
 - Ništa što se poziva iz `processBlock` ne alocira memoriju, ne čita fajlove i ne zaključava.
 - `Engine` radi na 44,1 ili 48 kHz sa 2x oversamplingom u nelinearnim dijelovima, a viši sample rate se dobija na izlazu. Kasni oko 0,7 ms i to prijavljuje DAW-u.
 - Nema oscilatora. Test `dsp_tonal` gasi šum i provjerava da ton nestane.
+
+## Preseti
+
+- **Fabrički:** 100 zvukova u 10 kategorija. Mijenjaju se u `FactoryBank.inc`, a način pisanja je objašnjen na vrhu tog fajla. Greške u banci prijavljuje test `presets_bank`.
+- **Korisnički:** po jedan `.n80preset` fajl, na Macu u `~/Library/Audio/Presets/Noise80/NOISE-80`, a na Windowsu u `%APPDATA%\Noise80\NOISE-80\Presets`. Cijela banka se izvozi kao `.n80bank`.
+- **Preset ne mijenja** glavnu glasnoću, štim i MPE postavke.
+- Program `noise80_preset_demo` snima sve fabričke presete u jedan WAV.
 
 ## Licenca
 
