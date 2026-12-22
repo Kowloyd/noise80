@@ -1,0 +1,95 @@
+name: Build NOISE-80
+
+# Runs only when started by hand: Actions > Build NOISE-80 > Run workflow.
+# Pushing code never starts a build.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest }
+          - { name: Windows, os: windows-latest }
+          - { name: Linux, os: ubuntu-latest }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      ARTEFACTS: build/NOISE80_artefacts/Release
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxi-dev \
+            libxinerama-dev libxrandr-dev libxrender-dev libfreetype-dev libfontconfig1-dev mesa-common-dev xvfb
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 3
+
+      - name: Tests
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a ctest --test-dir build -C Release --output-on-failure
+          else
+            ctest --test-dir build -C Release --output-on-failure
+          fi
+
+      - name: Sign for local use (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          codesign --force --deep --sign - "$ARTEFACTS/VST3/NOISE-80.vst3"
+          codesign --force --deep --sign - "$ARTEFACTS/AU/NOISE-80.component"
+          codesign --force --deep --sign - "$ARTEFACTS/Standalone/NOISE-80.app"
+
+      - name: Validate the Audio Unit (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$ARTEFACTS/AU/NOISE-80.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 5
+          auval -v aumu Ns80 Nsei
+
+      - name: Validate the VST3 with pluginval
+        run: |
+          curl -fsSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_${RUNNER_OS}.zip"
+          case "$RUNNER_OS" in
+            macOS)   ditto -x -k pluginval.zip pv; PV=(pv/pluginval.app/Contents/MacOS/pluginval) ;;
+            Windows) 7z x -opv pluginval.zip > /dev/null; PV=(pv/pluginval.exe) ;;
+            Linux)   unzip -q pluginval.zip -d pv; chmod +x pv/pluginval; PV=(xvfb-run -a pv/pluginval) ;;
+          esac
+          "${PV[@]}" --strictness-level 5 --validate-in-process --validate "$ARTEFACTS/VST3/NOISE-80.vst3"
+
+      - name: Pack
+        run: |
+          mkdir -p package
+          cp INSTALL.md package/
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            for f in VST3/NOISE-80.vst3 AU/NOISE-80.component Standalone/NOISE-80.app; do
+              ditto -c -k --keepParent "$ARTEFACTS/$f" "package/$(basename "$f").zip"
+            done
+          else
+            cp -R "$ARTEFACTS/VST3/NOISE-80.vst3" package/
+            cp "$ARTEFACTS"/Standalone/NOISE-80* package/
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOISE-80-${{ matrix.name }}
+          path: package
+          if-no-files-found: error
