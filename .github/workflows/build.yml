@@ -4,6 +4,12 @@ name: Build NOISE-80
 # Pushing code never starts a build.
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Which version to build
+        type: choice
+        default: Windows
+        options: [Windows, macOS, Linux, All]
 
 permissions:
   contents: read
@@ -13,10 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: macOS, os: macos-latest }
-          - { name: Windows, os: windows-latest }
-          - { name: Linux, os: ubuntu-latest }
+        include: ${{ fromJSON(inputs.platform == 'All' && '[{"name":"macOS","os":"macos-latest"},{"name":"Windows","os":"windows-latest"},{"name":"Linux","os":"ubuntu-latest"}]' || inputs.platform == 'macOS' && '[{"name":"macOS","os":"macos-latest"}]' || inputs.platform == 'Linux' && '[{"name":"Linux","os":"ubuntu-latest"}]' || '[{"name":"Windows","os":"windows-latest"}]') }}
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
