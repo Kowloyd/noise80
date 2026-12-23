@@ -167,7 +167,7 @@ private:
         float& v = result[i];
         if (logarithmic)
         {
-            constexpr float tiny = 0.002f;               // lets times include zero
+            static constexpr float tiny = 0.002f;               // lets times include zero
             const auto toLog = [] (float x) { return std::log (std::max (0.0f, x) + tiny); };
             const float target = toLog (lo) + t * (toLog (hi) - toLog (lo));
             v = std::exp (toLog (v) + options.amount * (target - toLog (v))) - tiny;

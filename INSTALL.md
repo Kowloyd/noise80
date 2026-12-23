@@ -24,7 +24,13 @@ Komanda uklanja Appleovu provjeru za ta tri fajla. Koristi je samo za verziju iz
 
 ## Windows
 
-Kopiraj cijeli folder `NOISE-80.vst3` u `C:\Program Files\Common Files\VST3`. `NOISE-80.exe` se pokreće bez DAW-a.
+1. Raspakuj preuzeti zip.
+2. Kopiraj cijeli folder `NOISE-80.vst3` u `C:\Program Files\Common Files\VST3`. Windows će tražiti dozvolu administratora.
+3. Otvori DAW i pusti da ponovo skenira pluginove.
+
+`NOISE-80.exe` se pokreće bez DAW-a i može da se svira mišem ili tastaturom. Zvučnu kartu i MIDI klavijaturu biraš pod **Options**.
+
+Fajlovi nisu potpisani komercijalnim sertifikatom, pa Windows pri prvom pokretanju `NOISE-80.exe` može prikazati upozorenje SmartScreen. Za verziju iz svog repozitorijuma izaberi **More info → Run anyway**.
 
 ## Linux
 

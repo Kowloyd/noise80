@@ -5,7 +5,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest supported macOS")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Universal binary: Apple Silicon and Intel")
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")   # no redistributable needed on Windows
 
-project(NOISE80 VERSION 0.5.1 LANGUAGES C CXX)
+project(NOISE80 VERSION 1.0.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()
@@ -95,6 +95,11 @@ if(NOISE80_BUILD_PLUGIN)
   set(NOISE80_PLUGIN_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginProcessor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginEditor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/GUI/Theme.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/GUI/Controls.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/GUI/HorizonDisplay.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/GUI/PresetBrowser.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/GUI/MainInterface.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Parameters/ParameterState.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Presets/PresetSerializer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Presets/UserPresetManager.cpp
@@ -103,7 +108,7 @@ if(NOISE80_BUILD_PLUGIN)
   target_sources(NOISE80 PRIVATE ${NOISE80_PLUGIN_SOURCES})
   target_compile_definitions(NOISE80 PUBLIC ${NOISE80_JUCE_DEFINITIONS})
   target_link_libraries(NOISE80
-    PRIVATE noise80_dsp juce::juce_audio_utils
+    PRIVATE noise80_dsp juce::juce_audio_utils juce::juce_dsp
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 endif()
 

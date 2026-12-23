@@ -1,5 +1,7 @@
 // NOISE-80 phase 4: the JUCE processor without a host.
+#include "PluginEditor.h"
 #include "PluginProcessor.h"
+#include <set>
 #include "TestTools.h"
 
 using namespace tools;
@@ -150,6 +152,20 @@ int main()
         within ("loading every preset: wrong values", wrong, 0, 0);
         within ("loading every preset: marked as changed", dirty, 0, 0);
 
+        {   // Undo brings back the sound from before the preset
+            auto& cutoff = p->getState().getParameter (noise80::findParameter ("u_lp_cut"));
+            m.load ({ PresetManager::Bank::factory, 5 });
+            p->getState().getTree().copyState();            // hands pending changes to the undo history
+            const float first = cutoff.getValue();
+            m.load ({ PresetManager::Bank::factory, 6 });
+            p->getState().getTree().copyState();
+            const float second = cutoff.getValue();
+            p->getState().getUndoManager().undo();
+            within ("undo after loading a preset", std::abs (cutoff.getValue() - first) < 1.0e-5f && std::abs (first - second) > 0.01f ? 1 : 0, 1, 1);
+            p->getState().getUndoManager().redo();
+            within ("redo", std::abs (cutoff.getValue() - second), 0, 1.0e-5);
+        }
+
         auto& tune = p->getState().getParameter (noise80::findParameter ("tune"));
         tune.setValueNotifyingHost (0.9f);
         m.load ({ PresetManager::Bank::factory, 3 });
@@ -199,6 +215,83 @@ int main()
         within ("Random gives the sound its own name", q->getPresets().getCurrentName().startsWith ("Random ") ? 1 : 0, 1, 1);
         folder.deleteRecursively();                 // both were created by this test
         outside.deleteRecursively();
+    }
+
+    {   // Interface
+        auto p = make();
+        p->prepareToPlay (48000, 512);
+        std::unique_ptr<juce::AudioProcessorEditor> editor (p->createEditor());
+        auto& panel = static_cast<noise80::PluginEditor*> (editor.get())->getInterface();
+        const auto shown = panel.collectParameters();
+        within ("controls on the panel", (double) shown.size(), 248, 248);
+        within ("different parameters on the panel", (double) std::set<int> (shown.begin(), shown.end()).size(), 248, 248);
+
+        // Every control must follow its parameter and move it. Found through the component tree, as a user would reach them.
+        int followed = 0, moved = 0, clipped = 0, total = 0;
+        std::function<void (juce::Component&)> visit = [&] (juce::Component& c)
+        {
+            if (auto* const control = dynamic_cast<noise80::ParameterControl*> (&c))
+            {
+                ++total;
+                auto& q = p->getState().getParameter (control->getParameterIndex());
+                const auto& d = noise80::parameterDefinitions()[(size_t) control->getParameterIndex()];
+                clipped += control->getWidth() < 20 || control->getHeight() < 20 || ! control->getParentComponent()->getLocalBounds().contains (control->getBounds());
+                const auto real = [&] { return q.convertFrom0to1 (q.getValue()); };
+                const auto near = [&] (double a, double b) { return std::abs (a - b) < 1.0e-3 * (d.maximum - d.minimum); };
+                for (auto* child : control->getChildren())
+                {
+                    q.setValueNotifyingHost (q.convertTo0to1 (d.maximum));
+                    if (auto* s = dynamic_cast<juce::Slider*> (child)) { followed += near (s->getValue(), d.maximum); s->setValue (d.minimum, juce::sendNotificationSync); moved += near (real(), d.minimum); }
+                    else if (auto* b = dynamic_cast<juce::ComboBox*> (child)) { followed += b->getSelectedItemIndex() == (int) d.maximum; b->setSelectedItemIndex (0, juce::sendNotificationSync); moved += near (real(), 0); }
+                    else if (auto* t = dynamic_cast<juce::Button*> (child)) { followed += t->getToggleState(); t->setToggleState (false, juce::sendNotificationSync); moved += near (real(), 0); }
+                    q.setValueNotifyingHost (q.getDefaultValue());
+                }
+            }
+            for (auto* child : c.getChildren()) visit (*child);
+        };
+        visit (panel);
+        within ("controls that follow their parameter", followed, total, total);
+        within ("controls that move their parameter", moved, total, total);
+        within ("controls found", total, 248, 248);
+        within ("controls that are too small or cut off", clipped, 0, 0);
+
+        panel.getBrowser().setSearch ("bell");
+        within ("preset browser search", panel.getBrowser().getNumShown(), 1, 20);
+        panel.getBrowser().setSearch ("");
+        within ("preset browser without a search", panel.getBrowser().getNumShown(), 100, 1000);
+
+        // Keys clicked on the screen reach the engine
+        p->playFromInterface (60, 0.8f);
+        juce::AudioBuffer<float> buffer (2, 512);
+        for (int k = 0; k < 40; ++k) { juce::MidiBuffer none; p->processBlock (buffer, none); }
+        within ("note from the on-screen keyboard: level", buffer.getMagnitude (0, 512), 0.001, 1);
+        within ("  and the display sees it", p->getVisualFeed().notes.load(), 1, 1);
+        for (int k = 0; k < 30; ++k) panel.getHorizon().update();
+        const auto lit = panel.getHorizon().createComponentSnapshot (panel.getHorizon().getLocalBounds());
+        if (const char* const folder = std::getenv ("NOISE80_SCREENSHOTS"))
+        {
+            const auto shoot = [&] (const juce::String& file)
+            {
+                const auto image = editor->createComponentSnapshot (editor->getLocalBounds());
+                auto out = juce::File (juce::String::fromUTF8 (folder)).getChildFile (file + ".png");
+                out.deleteFile();
+                juce::FileOutputStream stream (out);
+                juce::PNGImageFormat().writeImageToStream (image, stream);
+            };
+            const char* const names[] = { "keys", "modulation", "touch", "performance", "effects", "random" };
+            for (int t = 0; t < noise80::MainInterface::numTabs; ++t) { panel.showTab ((noise80::MainInterface::Tab) t); shoot (names[t]); }
+            panel.showBrowser (true);
+            shoot ("browser");
+        }
+
+        p->playFromInterface (60, 0.0f);
+        for (int k = 0; k < 4; ++k) { juce::MidiBuffer none; p->processBlock (buffer, none); }
+        for (int k = 0; k < 900; ++k) { juce::MidiBuffer none; p->processBlock (buffer, none); }
+        for (int k = 0; k < 120; ++k) panel.getHorizon().update();
+        const auto unlit = panel.getHorizon().createComponentSnapshot (panel.getHorizon().getLocalBounds());
+        const auto brightness = [] (const juce::Image& i) { double sum = 0; for (int x = 0; x < i.getWidth(); x += 4) for (int y = 0; y < i.getHeight(); y += 4) sum += i.getPixelAt (x, y).getBrightness(); return sum * 16 / (i.getWidth() * i.getHeight()); };
+        within ("horizon is brighter while a note sounds, ratio", brightness (lit) / brightness (unlit), 1.2, 20);
+
     }
 
     {   // Automation while playing, more MIDI than one internal batch, odd messages

@@ -1,12 +1,12 @@
 # NOISE-80
 
-Polifoni sintisajzer sa dva sloja u kojem je jedini izvor zvuka šum. Verzija 0.5.1.
+Polifoni sintisajzer sa dva sloja u kojem je jedini izvor zvuka šum. Verzija 1.0.0.
 
-**Stanje:** završena je Faza 5 (preseti, Random i Lock) u grani `faza-5`. Svi testovi prolaze na Linuxu. macOS i Windows verzije još nisu kompajlirane. Pravi GUI dolazi u Fazi 6. Do tada plugin prikazuje traku sa presetima i listu svih parametara.
+**Stanje:** sve faze su završene. Windows i Linux verzije su kompajlirane i testirane. macOS verzija još nije kompajlirana.
 
 ## Build preko GitHuba
 
-Build se nikad ne pokreće sam. Kad ga želiš: **Actions → Build NOISE-80 → Run workflow**. Pravi macOS (VST3, AU, Standalone), Windows (VST3, Standalone) i Linux (VST3, Standalone) verziju, pokreće sve testove, `auval` i `pluginval`. Gotovi fajlovi su na dnu stranice tog pokretanja, pod **Artifacts**. Uputstvo za instalaciju je u `INSTALL.md`.
+Build se nikad ne pokreće sam. Kad ga želiš: **Actions → Build NOISE-80 → Run workflow**. U polju **Which version to build** biraš Windows, macOS, Linux ili sve. Build pravi VST3 i Standalone (na Macu i AU), pokreće sve testove, `pluginval` i na Macu `auval`. Gotovi fajlovi su na dnu stranice tog pokretanja, pod **Artifacts**. Uputstvo za instalaciju je u `INSTALL.md`.
 
 ## Build na svom računaru
 
@@ -27,7 +27,8 @@ ctest --test-dir build -C Release --output-on-failure
 | `Source/DSP` | Zvuk: šum, tonalna banka, filteri, glasovi, efekti, `Engine`. Bez JUCE-a |
 | `Source/Parameters` | `ParameterDefinitions` je jedina lista svih 248 parametara. `ParameterState` je povezuje sa DAW-om |
 | `Source/Presets` | `FactoryBank.inc` je fabrička banka u čitljivom obliku. Tu su i korisnički preseti, Random i Lock |
-| `Source` | `PluginProcessor` i privremeni `PluginEditor` |
+| `Source/GUI` | Panel, kontrole, preset browser i `HorizonDisplay`. Pozadina je tvoja fotografija, smanjena na 48 x 50 tačaka |
+| `Source` | `PluginProcessor` i `PluginEditor` |
 | `Tests` | DSP, motor, efekti, procesor i učitavanje gotovog VST3 |
 
 ## Pravila za izmjene
@@ -38,6 +39,14 @@ ctest --test-dir build -C Release --output-on-failure
 - Ništa što se poziva iz `processBlock` ne alocira memoriju, ne čita fajlove i ne zaključava.
 - `Engine` radi na 44,1 ili 48 kHz sa 2x oversamplingom u nelinearnim dijelovima, a viši sample rate se dobija na izlazu. Kasni oko 0,7 ms i to prijavljuje DAW-u.
 - Nema oscilatora. Test `dsp_tonal` gasi šum i provjerava da ton nestane.
+
+## Panel
+
+- **Gore UPPER, dole LOWER**, a traka svjetla između njih pokazuje spektar zvuka.
+- **Ladica na dnu:** klavijatura, matrica modulacije, aftertouch, sviranje, efekti, Ring Modulation i Random.
+- **Kontrole:** povlačenje mijenja vrijednost, dvoklik je vraća na početnu, a desni klik nudi upis broja i Lock.
+- **Klik na ime preseta** otvara browser sa pretragom.
+- Prozor se povećava i smanjuje povlačenjem donjeg desnog ugla.
 
 ## Preseti
 

@@ -33,7 +33,7 @@ if(NOISE80_BUILD_PLUGIN)
   juce_add_console_app(noise80_plugin_tests PRODUCT_NAME "noise80_plugin_tests")
   target_sources(noise80_plugin_tests PRIVATE PluginTests.cpp ${NOISE80_PLUGIN_SOURCES})
   target_compile_definitions(noise80_plugin_tests PRIVATE ${NOISE80_JUCE_DEFINITIONS})
-  target_link_libraries(noise80_plugin_tests PRIVATE noise80_dsp juce::juce_audio_utils juce::juce_recommended_config_flags)
+  target_link_libraries(noise80_plugin_tests PRIVATE noise80_dsp juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
   add_test(NAME plugin_processor COMMAND noise80_plugin_tests)
 
   # The finished VST3 loaded from disk, the way a DAW does it.

@@ -1,6 +1,7 @@
 #pragma once
 #include "DSP/Engine.h"
 #include "Parameters/ParameterState.h"
+#include "GUI/HorizonDisplay.h"
 #include "Presets/PresetManager.h"
 #include <array>
 #include <memory>
@@ -43,6 +44,13 @@ public:
 
     ParameterState& getState() noexcept { return state; }
     PresetManager& getPresets() noexcept { return presets; }
+    VisualFeed& getVisualFeed() noexcept { return visual; }
+
+    /** Notes from the on-screen keyboard. Message thread; reaches the audio thread without a lock. */
+    void playFromInterface (int note, float velocity) noexcept;
+
+    /** Interface width, kept with the project. 0 = never opened. */
+    std::atomic<int> interfaceWidth { 0 };
 
 private:
     void updateTransport() noexcept;
@@ -54,6 +62,9 @@ private:
     dsp::HostTransport transport;
     std::array<dsp::MidiEvent, 1024> events;
     bool bypassed = false;
+    VisualFeed visual;
+    juce::AbstractFifo noteFifo { 256 };
+    std::array<dsp::MidiEvent, 256> notesFromInterface;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginProcessor)
 };

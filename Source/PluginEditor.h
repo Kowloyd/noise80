@@ -1,39 +1,23 @@
 #pragma once
-#include "PluginProcessor.h"
+#include "GUI/MainInterface.h"
 
 namespace noise80
 {
-/** Working panel until phase 6: preset bar on top, every parameter in a scrolling list below. */
-class PluginEditor final : public juce::AudioProcessorEditor, private juce::ChangeListener, private juce::Timer
+/** Holds the panel and scales it as a whole. */
+class PluginEditor final : public juce::AudioProcessorEditor
 {
 public:
     explicit PluginEditor (PluginProcessor&);
     ~PluginEditor() override;
-    void paint (juce::Graphics&) override;
+    void paint (juce::Graphics& g) override { g.fillAll (theme::well); }
     void resized() override;
+    MainInterface& getInterface() noexcept { return panel; }
 
 private:
-    void changeListenerCallback (juce::ChangeBroadcaster*) override { updateName(); }
-    void timerCallback() override { updateName(); }
-    void updateName();
-
-    void showBrowser();
-    void showFileMenu();
-    void showRandomMenu();
-    void askForName (const juce::String& title, const juce::String& text, const juce::String& category,
-                     std::function<void (const juce::String&, const juce::String&)>);
-    void confirm (const juce::String& title, const juce::String& message, const juce::String& button, std::function<void()>);
-    void save (const juce::String& name, const juce::String& category, bool replace);
-    void report (const juce::Result&);
-    void chooseFile (const juce::String& title, const juce::String& suggestion, const juce::String& pattern, bool saving, std::function<void (juce::File)>);
-
-    PresetManager& presets;
-    juce::TextButton previous { "<" }, next { ">" }, name, file { "Preset..." }, random { "Random" }, randomMenu { "..." };
-    juce::Slider amount { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
-    juce::GenericAudioProcessorEditor parameters;
-    std::unique_ptr<juce::FileChooser> chooser;
-    juce::TooltipWindow tooltips { this };
-
+    PluginProcessor& owner;
+    theme::LookAndFeel lookAndFeel;
+    MainInterface panel;
+    juce::TooltipWindow tooltips { this, 600 };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)
 };
 } // namespace noise80

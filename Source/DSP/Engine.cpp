@@ -151,6 +151,7 @@ void Engine::renderBlock (const EngineParams& target) noexcept
     }
     manager.setMatchChannels (params.global.mpe);
 
+    layerLevel[upper] = layerLevel[lower] = 0.0f;
     float l[kControlBlock], r[kControlBlock];
     const uint64_t start = coreTime, end = start + (uint64_t) kControlBlock;
     int pos = 0;
@@ -215,6 +216,10 @@ void Engine::renderSegment (float* left, float* right, int n) noexcept
         v.render (params, shared, transport, std::max (own.pressure, channels[0].pressure), member ? own.bend * g.mpeRange : 0.0f,
                   g.mpe ? own.timbre : 0.0f, bus, n);
     }
+
+    for (int layer = 0; layer < kNumLayers; ++layer)
+        for (const auto& c : bus.data[layer])
+            for (int i = 0; i < n; ++i) layerLevel[layer] = std::max (layerLevel[layer], std::abs (c[i]));
 
     // In Split mode a key belongs to one layer only, so the two layer buses are multiplied instead.
     float ringL[kControlBlock], ringR[kControlBlock];

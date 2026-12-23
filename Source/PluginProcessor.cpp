@@ -62,6 +62,8 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         count = 0;
     };
 
+    noteFifo.read (noteFifo.getNumReady()).forEach ([&] (int i) { if (count < (int) events.size()) events[(size_t) count++] = notesFromInterface[(size_t) i]; });
+
     for (const auto message : midi)
     {
         if (message.numBytes < 1 || message.numBytes > 3 || message.data[0] < 0x80 || message.data[0] >= 0xF0) continue;
@@ -75,7 +77,17 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     render (numSamples);
     midi.clear();
 
+    visual.push (left, right, numSamples);
+    for (int l = 0; l < dsp::kNumLayers; ++l) visual.level[l].store (engine->getLayerLevel (l), std::memory_order_relaxed);
+    visual.notes.store (engine->getVoices().countNotes(), std::memory_order_relaxed);
+
     for (int c = 2; c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, numSamples);
+}
+
+void PluginProcessor::playFromInterface (int note, float velocity) noexcept
+{
+    const auto value = (juce::uint8) juce::jlimit (0, 127, juce::roundToInt (velocity * 127.0f));
+    noteFifo.write (1).forEach ([&] (int i) { notesFromInterface[(size_t) i] = { 0, 0x90, (juce::uint8) juce::jlimit (0, 127, note), value }; });
 }
 
 void PluginProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -93,6 +105,7 @@ void PluginProcessor::getStateInformation (juce::MemoryBlock& data)
     if (const auto xml = state.toXml())
     {
         presets.addToXml (*xml);
+        xml->setAttribute ("interfaceWidth", interfaceWidth.load());
         copyXmlToBinary (*xml, data);
     }
 }
@@ -100,7 +113,11 @@ void PluginProcessor::getStateInformation (juce::MemoryBlock& data)
 void PluginProcessor::setStateInformation (const void* data, int size)
 {
     if (const auto xml = getXmlFromBinary (data, size))
-        if (state.fromXml (*xml)) presets.readFromXml (*xml);
+        if (state.fromXml (*xml))
+        {
+            presets.readFromXml (*xml);
+            interfaceWidth = xml->getIntAttribute ("interfaceWidth", 0);
+        }
 }
 } // namespace noise80
 

@@ -30,6 +30,8 @@ public:
     double getInternalRate() const noexcept { return coreRate; }
     const VoiceManager& getVoices() const noexcept { return manager; }
     float getLimiterGain() const noexcept { return limiter.getGain(); }
+    /** Peak of one layer in the last rendered block, for the display. */
+    float getLayerLevel (int layer) const noexcept { return layerLevel[layer]; }
 
 private:
     struct Queued { uint64_t time; uint8_t status, data1, data2; };
@@ -52,7 +54,7 @@ private:
     int ratio = 1;
     bool snap = true, lastMpe = false;
     VoiceMode lastMode = VoiceMode::poly;
-    float smoothing = 0.05f, masterGain = 1.0f;
+    float smoothing = 0.05f, masterGain = 1.0f, layerLevel[kNumLayers] {};
 
     Channel channels[16];
     float ribbonRaw = 0, ribbonOrigin = 0, ribbonValue = 0, wheelValue = 0, expressionValue = 1;
