@@ -241,9 +241,9 @@ void PluginEditor::chooseFile (const juce::String& title, const juce::String& su
 {
     const auto start = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
     chooser = std::make_unique<juce::FileChooser> (title, suggestion.isEmpty() ? start : start.getChildFile (juce::File::createLegalFileName (suggestion)), pattern);
-    const int flags = saving ? juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting
+    const int chooserFlags = saving ? juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting
                              : juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
-    chooser->launchAsync (flags, [done = std::move (done), safe = juce::Component::SafePointer<PluginEditor> (this)] (const juce::FileChooser& c)
+    chooser->launchAsync (chooserFlags, [done = std::move (done), safe = juce::Component::SafePointer<PluginEditor> (this)] (const juce::FileChooser& c)
     {
         const auto f = c.getResult();
         if (safe != nullptr && f != juce::File()) done (f);

@@ -1,8 +1,8 @@
 # NOISE-80
 
-Polifoni sintisajzer sa dva sloja u kojem je jedini izvor zvuka šum. Verzija 0.5.0.
+Polifoni sintisajzer sa dva sloja u kojem je jedini izvor zvuka šum. Verzija 0.5.1.
 
-**Stanje:** kod Faze 5 (preseti, Random i Lock) je napisan, ali nije kompajliran ni testiran. Nalazi se u grani `faza-5`. Zadnja provjerena verzija je 0.4.1 u grani `main`. Pravi GUI dolazi u Fazi 6.
+**Stanje:** završena je Faza 5 (preseti, Random i Lock) u grani `faza-5`. Svi testovi prolaze na Linuxu. macOS i Windows verzije još nisu kompajlirane. Pravi GUI dolazi u Fazi 6. Do tada plugin prikazuje traku sa presetima i listu svih parametara.
 
 ## Build preko GitHuba
 

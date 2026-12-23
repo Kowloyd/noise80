@@ -21,7 +21,7 @@ public:
     {
         const double from = value - target, to = end_ - target;
         done = false;
-        if (from == 0.0 || to / from >= 1.0 || to / from <= 0.0) { value = end_; done = true; return 0.0; }
+        if (std::abs (from) < 1.0e-12 || to / from >= 1.0 || to / from <= 0.0) { value = end_; done = true; return 0.0; }
         const double need = std::log (to / from) / rate;
         if (need <= n) { value = end_; done = true; return need; }
         value = target + from * std::exp (rate * n);
