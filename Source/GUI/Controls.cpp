@@ -145,7 +145,8 @@ void ParameterControl::typeValue()
     editor->selectAll();
     editor->grabKeyboardFocus();
     // The editor is destroyed later, never from inside its own callback.
-    const auto close = [this] { juce::MessageManager::callAsync ([safe = SafePointer<ParameterControl> (this)] { if (safe != nullptr) safe->editor.reset(); }); };
+    const SafePointer<ParameterControl> safe (this);
+    const auto close = [safe] { juce::MessageManager::callAsync ([safe] { if (safe != nullptr) safe->editor.reset(); }); };
     editor->onReturnKey = [this, close]
     {
         float v = 0.0f;
